@@ -1,79 +1,36 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bengaluru Open World</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:white;font-family:system-ui}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}.panel{background:#101820cc;border:1px solid #ffffff35;border-radius:12px;padding:10px 13px;backdrop-filter:blur(8px)}#brand{position:absolute;top:12px;left:12px;font-weight:800}#help{position:absolute;right:12px;top:12px;font-size:12px;line-height:1.5}#speed{position:absolute;bottom:15px;left:12px;font-weight:800;font-size:20px}#controls{position:absolute;bottom:15px;right:12px;display:flex;gap:8px;pointer-events:auto;align-items:end}.pad{display:grid;grid-template-columns:repeat(3,44px);gap:5px}button{min-width:44px;min-height:44px;border:1px solid #ffffff55;border-radius:11px;background:#263746eF;color:white;font-weight:800;font-size:17px;touch-action:none}button:active{background:#e8752b}#actions{display:flex;flex-direction:column;gap:6px}#actions button{font-size:11px;padding:0 9px}#intro{position:fixed;inset:0;display:grid;place-items:center;background:#07111dcc;z-index:3}#intro section{max-width:360px;margin:20px;padding:24px;text-align:center;background:#172633;border:1px solid #ffffff35;border-radius:18px}#intro p{font-size:13px;line-height:1.5;color:#d3dce3}#intro button{padding:0 22px;background:#dc702a}@media(max-width:600px){#help{top:58px;font-size:10px}.pad{grid-template-columns:repeat(3,39px)}button{min-width:39px;min-height:39px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9eb8c8;color:#fff;font-family:system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}.panel{background:#172633eF;border:1px solid #ffffff55;border-radius:12px;padding:10px 13px}#brand{position:absolute;top:12px;left:12px;font-weight:800}#help{position:absolute;right:12px;top:12px;font-size:12px;line-height:1.5}#speed{position:absolute;bottom:15px;left:12px;font-weight:800;font-size:20px}#controls{position:absolute;bottom:15px;right:12px;display:flex;gap:8px;pointer-events:auto;align-items:end}.pad{display:grid;grid-template-columns:repeat(3,44px);gap:5px}button{min-width:44px;min-height:44px;border:1px solid #ffffff55;border-radius:11px;background:#263746;color:white;font-weight:800;font-size:17px;touch-action:none}button:active{background:#e8752b}#actions{display:flex;flex-direction:column;gap:6px}#actions button{font-size:11px;padding:0 9px}#intro{position:fixed;inset:0;display:grid;place-items:center;background:#07111dcc;z-index:3}#intro section{max-width:360px;margin:20px;padding:24px;text-align:center;background:#172633;border:1px solid #ffffff55;border-radius:18px}#intro p{font-size:13px;line-height:1.5;color:#d3dce3}#intro button{padding:0 22px;background:#dc702a}@media(max-width:600px){#help{top:58px;font-size:10px}.pad{grid-template-columns:repeat(3,39px)}button{min-width:39px;min-height:39px}}
 </style></head><body>
-<div id="hud"><div id="brand" class="panel">🌆 BENGALURU OPEN WORLD · Prototype 0.1</div><div id="help" class="panel">WASD / arrows: drive<br>V: camera · R: reset<br>Touch controls below</div><div id="speed" class="panel">0 km/h</div><div id="controls"><div class="pad"><span></span><button data-k="ArrowUp">▲</button><span></span><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div><div id="actions"><button id="cam">CAMERA</button><button id="reset">RESET</button></div></div></div>
-<div id="intro"><section><h1>Bengaluru Open World</h1><p>Explore a procedural 3D city, drive a car, pass moving traffic and switch camera views. This is an early playable prototype, not a finished GTA-scale game.</p><button id="enter">ENTER CITY</button></section></div>
+<canvas id="game"></canvas>
+<div id="hud"><div id="brand" class="panel">🌆 BENGALURU OPEN WORLD · Prototype 0.2</div><div id="help" class="panel">WASD / arrows: drive<br>V: camera · R: reset<br>Touch controls below</div><div id="speed" class="panel">0 km/h</div><div id="controls"><div class="pad"><span></span><button data-k="ArrowUp">▲</button><span></span><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div><div id="actions"><button id="cam">CAMERA</button><button id="reset">RESET</button></div></div></div>
+<div id="intro"><section><h1>Bengaluru Open World</h1><p>Drive through a colourful procedural city with roads, buildings and traffic. Prototype 0.2 uses a phone-friendly 2D canvas renderer.</p><button id="enter">ENTER CITY</button></section></div>
 <script>
-(()=> {
-const canvas=document.createElement('canvas');canvas.id='game';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none';document.body.insertBefore(canvas,document.body.firstChild);
-const ctx=canvas.getContext('2d');
-const status=document.createElement('div');status.style.cssText='position:fixed;left:12px;top:72px;z-index:5;padding:8px 12px;border-radius:8px;background:#172633;color:white;font:12px system-ui';status.textContent='2D fallback renderer active';document.body.appendChild(status);
-const keys={};let x=0,z=0,heading=0,speed=0,third=true,last=0;
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const keys={};let px=0,pz=0,angle=0,speed=0,third=true,last=0;
 const buildings=[];
-for(let gx=-5;gx<=5;gx++)for(let gz=-8;gz<=5;gz++){if(Math.abs(gx)<1||gz%3===0)continue;buildings.push({x:gx*34+(Math.random()-.5)*8,z:gz*38-40,w:12+Math.random()*8,h:12+Math.random()*35,d:12+Math.random()*8,c:['#b9a58e','#c6c8c4','#9cabb0','#d0bd9d','#a8b69d'][Math.floor(Math.random()*5)]})}
-const traffic=Array.from({length:9},(_,i)=>({x:i%2?7:-7,z:-100+i*38,s:7+i%4,c:['#e4bd43','#4d86b5','#e2e2dc','#4b9b72'][i%4]}));
-function resize(){canvas.width=Math.max(1,innerWidth*devicePixelRatio);canvas.height=Math.max(1,innerHeight*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
-function project(px,py,pz){const dx=px-x,dz=pz-z,co=Math.cos(heading),si=Math.sin(heading);const rx=dx*co-dz*si,rz=dx*si+dz*co;const depth=rz+(third?18:4);if(depth<1)return null;const f=(innerHeight*.85)/depth;return {x:innerWidth/2+rx*f,y:innerHeight*.48+(py-(third?7:2))*f,f,depth}}
-function poly(points,color){if(points.some(p=>!p))return;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
-function box(b){const a=project(b.x,b.h,b.z),g=project(b.x+b.w,b.h,b.z),c=project(b.x+b.w,b.h,b.z+b.d),d=project(b.x,b.h,b.z+b.d),e=project(b.x,0,b.z),f=project(b.x+b.w,0,b.z),h=project(b.x+b.w,0,b.z+b.d),i=project(b.x,0,b.z+b.d);poly([a,g,c,d],b.c);poly([a,g,f,e],'#776e66');poly([g,c,h,f],'#59636a')}
-function draw(){const w=innerWidth,h=innerHeight;ctx.fillStyle='#9eb8c8';ctx.fillRect(0,0,w,h);
- // distant skyline and ground
- ctx.fillStyle='#71836c';ctx.fillRect(0,h*.48,w,h*.52);
- // road grid in world space
- for(let k=-9;k<=9;k++){let p=k*38;let a=project(p,0,z-350),b=project(p,0,z+350),c=project(p+13,0,z+350),d=project(p+13,0,z-350);poly([a,b,c,d],'#30343a');let e=project(-350,0,p),f=project(350,0,p),g=project(350,0,p+13),j=project(-350,0,p+13);poly([e,f,g,j],'#30343a')}
- buildings.sort((a,b)=>b.z-a.z).forEach(box);
- // moving traffic
- traffic.forEach(t=>{const p=project(t.x,1,t.z);if(!p)return;const ww=Math.max(5,p.f*2),hh=Math.max(3,p.f*.8);ctx.fillStyle=t.c;ctx.fillRect(p.x-ww/2,p.y-hh,ww,hh);ctx.fillStyle='#263746';ctx.fillRect(p.x-ww*.3,p.y-hh*.8,ww*.6,hh*.3)});
- // player vehicle, centered
- const cy=h*(third?.76:.56),cw=Math.min(70,w*.16),ch=cw*.48;ctx.save();ctx.translate(w/2,cy);ctx.rotate(-heading*.6);ctx.fillStyle='#9c2f20';ctx.fillRect(-cw/2,-ch/2,cw,ch);ctx.fillStyle='#263f50';ctx.fillRect(-cw*.28,-ch*.42,cw*.56,ch*.42);ctx.fillStyle='#17191b';ctx.fillRect(-cw*.42,ch*.25,cw*.2,ch*.22);ctx.fillRect(cw*.22,ch*.25,cw*.2,ch*.22);ctx.restore();
- // horizon and mini guidance
- ctx.fillStyle='#ffffffaa';ctx.fillRect(0,h*.48,w,1);
+for(let gx=-7;gx<=7;gx++)for(let gz=-14;gz<=3;gz++){if(Math.abs(gx)<=1||gz%3===0)continue;buildings.push({x:gx*34+(Math.random()-.5)*5,z:gz*34-24,w:12+Math.random()*9,d:12+Math.random()*9,h:12+Math.random()*35,c:['#c6b49b','#d2d5d0','#9aabb3','#d4c39e','#a6b79f','#b8a5a1'][Math.floor(Math.random()*6)]})}
+const traffic=Array.from({length:12},(_,i)=>({x:i%2?8:-8,z:-45-i*32,s:5+i%5,c:['#e4bd43','#4d86b5','#e2e2dc','#4b9b72'][i%4]}));
+function project(wx,wy,wz){const dx=wx-px,dz=pz-wz,co=Math.cos(angle),si=Math.sin(angle);const rx=dx*co-dz*si,depth=dz*co+dx*si+26;if(depth<4)return null;const focal=Math.min(W,H)*.95/depth;return {x:W*.5+rx*focal,y:H*.48+(7-wy)*focal,f:focal,depth}}
+function polygon(ps,color){if(ps.some(p=>!p))return;ctx.beginPath();ctx.moveTo(ps[0].x,ps[0].y);for(let i=1;i<ps.length;i++)ctx.lineTo(ps[i].x,ps[i].y);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#17232a55';ctx.lineWidth=.6;ctx.stroke()}
+function drawGround(){ctx.fillStyle='#9eb8c8';ctx.fillRect(0,0,W,H);ctx.fillStyle='#70836b';ctx.fillRect(0,H*.48,W,H*.52);
+for(let k=-10;k<=10;k++){let q=k*34;let a=project(q,0,pz-420),b=project(q,0,pz+420),c=project(q+13,0,pz+420),d=project(q+13,0,pz-420);polygon([a,b,c,d],'#34383d');let e=project(-420,0,pz-q),f=project(420,0,pz-q),g=project(420,0,pz-q-13),j=project(-420,0,pz-q-13);polygon([e,f,g,j],'#34383d')}
 }
-function tick(t){const dt=Math.min((t-last)/1000||.016,.04);last=t;const up=keys.w||keys.ArrowUp,down=keys.s||keys.ArrowDown,left=keys.a||keys.ArrowLeft,right=keys.d||keys.ArrowRight;speed+=(up?24:0)-(down?30:0);speed*=Math.pow(.16,dt);speed=Math.max(-12,Math.min(34,speed));heading+=(Number(!!right)-Number(!!left))*dt*(.7+Math.abs(speed)*.025)*(speed>=0?1:-1);x+=Math.sin(heading)*speed*dt;z-=Math.cos(heading)*speed*dt;traffic.forEach(t=>{t.z+=t.s*dt;if(t.z>z+250)t.z=z-250});document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';draw();requestAnimationFrame(tick)}
-addEventListener('keydown',e=>{keys[e.key]=true;keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='v')third=!third;if(e.key.toLowerCase()==='r'){x=0;z=0;heading=0;speed=0}});
-addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false});
-document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-document.getElementById('cam').onclick=()=>third=!third;document.getElementById('reset').onclick=()=>{x=0;z=0;heading=0;speed=0};document.getElementById('enter').onclick=()=>document.getElementById('intro').style.display='none';
+function drawBuilding(b){const x=b.x,z=b.z,w=b.w,d=b.d,h=b.h;const p=[project(x,h,z),project(x+w,h,z),project(x+w,h,z+d),project(x,h,z+d)],q=[project(x,0,z),project(x+w,0,z),project(x+w,0,z+d),project(x,0,z+d)];polygon([p[0],p[1],q[1],q[0]],'#81796f');polygon([p[1],p[2],q[2],q[1]],'#626b70');polygon(p,b.c);
+if(p.every(Boolean)){for(let yy=0;yy<h;yy+=5){const a=project(x+1,yy+2,z-.02),c=project(x+w-1,yy+2,z-.02);if(a&&c){ctx.strokeStyle='#fff9';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(c.x,c.y);ctx.stroke()}}}}
+function drawCar(x,y,color,scale=1){const p=project(x,1,y);if(!p)return;const ww=Math.max(7,p.f*2.8)*scale,hh=ww*.48;ctx.fillStyle='#17191b';ctx.fillRect(p.x-ww*.55,p.y-hh*.65,ww*1.1,hh*1.2);ctx.fillStyle=color;ctx.fillRect(p.x-ww/2,p.y-hh,ww,hh);ctx.fillStyle='#263f50';ctx.fillRect(p.x-ww*.28,p.y-hh*.88,ww*.56,hh*.42)}
+function draw(){drawGround();buildings.slice().sort((a,b)=>b.z-a.z).forEach(drawBuilding);traffic.forEach(t=>drawCar(t.x,t.z,t.c,.8));
+const cy=third?H*.77:H*.56,cw=Math.min(74,W*.18),ch=cw*.48;ctx.save();ctx.translate(W/2,cy);ctx.rotate(-angle*.5);ctx.fillStyle='#17191b';ctx.fillRect(-cw*.55,-ch*.3,cw*1.1,ch*.95);ctx.fillStyle='#d94c31';ctx.fillRect(-cw/2,-ch/2,cw,ch);ctx.fillStyle='#263f50';ctx.fillRect(-cw*.28,-ch*.42,cw*.56,ch*.42);ctx.fillStyle='#f8d66d';ctx.fillRect(-cw*.42,-ch*.1,cw*.12,ch*.1);ctx.fillRect(cw*.3,-ch*.1,cw*.12,ch*.1);ctx.restore();
+}
+function reset(){px=0;pz=0;angle=0;speed=0}
+function tick(t){const dt=Math.min((t-last)/1000||.016,.04);last=t;const up=keys.w||keys.ArrowUp,down=keys.s||keys.ArrowDown,left=keys.a||keys.ArrowLeft,right=keys.d||keys.ArrowRight;speed+=(up?22:0)-(down?28:0);speed*=Math.pow(.18,dt);speed=Math.max(-12,Math.min(32,speed));angle+=(Number(!!right)-Number(!!left))*dt*(.7+Math.abs(speed)*.025)*(speed>=0?1:-1);px+=Math.sin(angle)*speed*dt;pz-=Math.cos(angle)*speed*dt;traffic.forEach(t=>{t.z+=t.s*dt;if(t.z>pz+40)t.z=pz-430});document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';draw();requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{keys[e.key]=true;keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='v')third=!third;if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false});
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.getElementById('cam').onclick=()=>third=!third;document.getElementById('reset').onclick=reset;document.getElementById('enter').onclick=()=>document.getElementById('intro').style.display='none';
 requestAnimationFrame(tick);
 })();
-</script>
-<script>
-const THREE=window.THREE;
-const status=document.createElement('div');
-status.style.cssText='position:fixed;left:12px;top:72px;z-index:5;padding:8px 12px;border-radius:8px;background:#172633;color:white;font:12px system-ui;max-width:85vw';
-status.textContent='Starting 3D engine…';document.body.appendChild(status);window.addEventListener('error',e=>{status.textContent='JavaScript error: '+(e.message||'unknown');status.style.background='#7f1d1d'});
-try{
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb8c8);scene.fog=new THREE.Fog(0x9eb8c8,100,420);
- const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
- const renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.insertBefore(renderer.domElement,document.body.firstChild);
- camera.position.set(0,9,18);camera.lookAt(0,0,-12);
- scene.add(new THREE.HemisphereLight(0xffffff,0x65734e,2.2));
- const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-60,100,40);scene.add(sun);
- const mat=c=>new THREE.MeshLambertMaterial({color:c});
- function addBox(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
- addBox(520,.2,520,0,-.2,0,mat(0x71836c));
- const road=mat(0x30343a),line=mat(0xe8d8a2);
- for(let i=-5;i<=5;i++){let p=i*38;addBox(520,.12,13,0,0,p,road);addBox(13,.12,520,p,0,0,road);addBox(520,.03,.18,0,.08,p-5.8,line);addBox(520,.03,.18,0,.08,p+5.8,line);addBox(.18,.03,520,p-5.8,.08,0,line);addBox(.18,.03,520,p+5.8,.08,0,line)}
- const colors=[0xd2b99d,0xc1c9c8,0xd6c9a8,0x9eafb8,0xb5a5a0,0xd8d5ca,0xa7b99e];
- for(let x=-5;x<5;x++)for(let z=-5;z<5;z++){const cx=x*38+19,cz=z*38+19;if(Math.abs(cx)<10||Math.abs(cz)<10)continue;for(let n=0;n<4;n++){const w=7+Math.random()*7,d=7+Math.random()*7,h=10+Math.random()*38;addBox(w,h,d,cx+(Math.random()-.5)*17,h/2,cz+(Math.random()-.5)*17,mat(colors[Math.floor(Math.random()*colors.length)]))}}
- function tree(x,z){addBox(.45,2.2,.45,x,1.1,z,mat(0x694a31));const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8,8,7),mat(0x356d49));crown.position.set(x,3,z);scene.add(crown)}
- for(let x=-220;x<220;x+=19)for(let z=-220;z<220;z+=19)if(Math.random()>.75&&Math.abs(x%38)>8&&Math.abs(z%38)>8)tree(x,z);
- const car=new THREE.Group();addBoxToCar(2.3,.8,4,0,1,0,0xd94c31);addBoxToCar(1.8,.75,2,0,1.7,-.15,0x263f50);scene.add(car);
- function addBoxToCar(w,h,d,x,y,z,c){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));o.position.set(x,y,z);car.add(o)}
- for(const x of [-1.15,1.15])for(const z of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.28,12),mat(0x17191b));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);car.add(wheel)}
- // Diagnostic landmark: a large orange cube directly in front of the starting camera.
- const testLandmark=new THREE.Mesh(new THREE.BoxGeometry(8,8,8),new THREE.MeshLambertMaterial({color:0xff3b18}));
- testLandmark.position.set(0,4,-18);scene.add(testLandmark);
- const traffic=[];for(let i=0;i<8;i++){const t=new THREE.Group();const v=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,3.3),mat([0xe4bd43,0x4d86b5,0xe2e2dc,0x4b9b72][i%4]));v.position.y=.8;t.add(v);t.position.set(i%2?7:-7,0,-150+i*38);t.userData.speed=7+i%4;scene.add(t);traffic.push(t)}
- const keys={};let speed=0,third=true;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key.toLowerCase()==='v')third=!third;if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
- document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
- function reset(){car.position.set(0,0,0);car.rotation.y=0;speed=0}
- document.getElementById('cam').onclick=()=>third=!third;document.getElementById('reset').onclick=reset;document.getElementById('enter').onclick=()=>document.getElementById('intro').style.display='none';
- const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const up=keys.w||keys.ArrowUp,down=keys.s||keys.ArrowDown,left=keys.a||keys.ArrowLeft,right=keys.d||keys.ArrowRight;speed+=(up?23:0)-(down?28:0);speed*=Math.pow(.22,dt);speed=THREE.MathUtils.clamp(speed,-12,32);car.rotation.y+=(Number(!!right)-Number(!!left))*dt*(.7+Math.abs(speed)*.03)*(speed>=0?1:-1);car.translateZ(-speed*dt);car.position.x=THREE.MathUtils.clamp(car.position.x,-245,245);car.position.z=THREE.MathUtils.clamp(car.position.z,-245,245);traffic.forEach(t=>{t.position.z+=t.userData.speed*dt;if(t.position.z>230)t.position.z=-230});const offset=(third?new THREE.Vector3(0,8,15):new THREE.Vector3(0,2,.5)).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);const desired=car.position.clone().add(offset);camera.position.lerp(desired,.12);const target=car.position.clone().add(new THREE.Vector3(0,1,-10).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y));camera.lookAt(target);document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';renderer.render(scene,camera)}
- animate();status.textContent='3D city loaded ✓';
- addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-}catch(err){status.textContent='3D failed: '+(err?.message||String(err))+' — check WebGL and reload';status.style.background='#7f1d1d';console.error(err)}
 </script></body></html>
