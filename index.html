@@ -5,11 +5,12 @@
 </style></head><body>
 <div id="hud"><div id="brand" class="panel">🌆 BENGALURU OPEN WORLD · Prototype 0.1</div><div id="help" class="panel">WASD / arrows: drive<br>V: camera · R: reset<br>Touch controls below</div><div id="speed" class="panel">0 km/h</div><div id="controls"><div class="pad"><span></span><button data-k="ArrowUp">▲</button><span></span><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div><div id="actions"><button id="cam">CAMERA</button><button id="reset">RESET</button></div></div></div>
 <div id="intro"><section><h1>Bengaluru Open World</h1><p>Explore a procedural 3D city, drive a car, pass moving traffic and switch camera views. This is an early playable prototype, not a finished GTA-scale game.</p><button id="enter">ENTER CITY</button></section></div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>
+const THREE=window.THREE;
 const status=document.createElement('div');
 status.style.cssText='position:fixed;left:12px;top:72px;z-index:5;padding:8px 12px;border-radius:8px;background:#172633;color:white;font:12px system-ui;max-width:85vw';
-status.textContent='Loading 3D city…';document.body.appendChild(status);
+status.textContent='Starting 3D engine…';document.body.appendChild(status);window.addEventListener('error',e=>{status.textContent='JavaScript error: '+(e.message||'unknown');status.style.background='#7f1d1d'});
 try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb8c8);scene.fog=new THREE.Fog(0x9eb8c8,100,420);
  const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
@@ -39,7 +40,7 @@ try{
  function reset(){car.position.set(0,0,0);car.rotation.y=0;speed=0}
  document.getElementById('cam').onclick=()=>third=!third;document.getElementById('reset').onclick=reset;document.getElementById('enter').onclick=()=>document.getElementById('intro').style.display='none';
  const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const up=keys.w||keys.ArrowUp,down=keys.s||keys.ArrowDown,left=keys.a||keys.ArrowLeft,right=keys.d||keys.ArrowRight;speed+=(up?23:0)-(down?28:0);speed*=Math.pow(.22,dt);speed=THREE.MathUtils.clamp(speed,-12,32);car.rotation.y+=(Number(!!right)-Number(!!left))*dt*(.7+Math.abs(speed)*.03)*(speed>=0?1:-1);car.translateZ(-speed*dt);car.position.x=THREE.MathUtils.clamp(car.position.x,-245,245);car.position.z=THREE.MathUtils.clamp(car.position.z,-245,245);traffic.forEach(t=>{t.position.z+=t.userData.speed*dt;if(t.position.z>230)t.position.z=-230});const offset=(third?new THREE.Vector3(0,8,15):new THREE.Vector3(0,2,.5)).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);const desired=car.position.clone().add(offset);camera.position.lerp(desired,.12);const target=car.position.clone().add(new THREE.Vector3(0,1,-10).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y));camera.lookAt(target);document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';renderer.render(scene,camera)}
- animate();status.textContent='3D city loaded ✓';setTimeout(()=>status.remove(),3500);
+ animate();status.textContent='3D city loaded ✓';
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 }catch(err){status.textContent='3D failed: '+(err?.message||String(err))+' — check WebGL and reload';status.style.background='#7f1d1d';console.error(err)}
 </script></body></html>
