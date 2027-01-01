@@ -30,6 +30,9 @@ try{
  const car=new THREE.Group();addBoxToCar(2.3,.8,4,0,1,0,0xd94c31);addBoxToCar(1.8,.75,2,0,1.7,-.15,0x263f50);scene.add(car);
  function addBoxToCar(w,h,d,x,y,z,c){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));o.position.set(x,y,z);car.add(o)}
  for(const x of [-1.15,1.15])for(const z of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.28,12),mat(0x17191b));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);car.add(wheel)}
+ // Diagnostic landmark: a large orange cube directly in front of the starting camera.
+ const testLandmark=new THREE.Mesh(new THREE.BoxGeometry(8,8,8),new THREE.MeshLambertMaterial({color:0xff3b18}));
+ testLandmark.position.set(0,4,-18);scene.add(testLandmark);
  const traffic=[];for(let i=0;i<8;i++){const t=new THREE.Group();const v=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,3.3),mat([0xe4bd43,0x4d86b5,0xe2e2dc,0x4b9b72][i%4]));v.position.y=.8;t.add(v);t.position.set(i%2?7:-7,0,-150+i*38);t.userData.speed=7+i%4;scene.add(t);traffic.push(t)}
  const keys={};let speed=0,third=true;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key.toLowerCase()==='v')third=!third;if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
  document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
