@@ -5,7 +5,40 @@
 </style></head><body>
 <div id="hud"><div id="brand" class="panel">🌆 BENGALURU OPEN WORLD · Prototype 0.1</div><div id="help" class="panel">WASD / arrows: drive<br>V: camera · R: reset<br>Touch controls below</div><div id="speed" class="panel">0 km/h</div><div id="controls"><div class="pad"><span></span><button data-k="ArrowUp">▲</button><span></span><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div><div id="actions"><button id="cam">CAMERA</button><button id="reset">RESET</button></div></div></div>
 <div id="intro"><section><h1>Bengaluru Open World</h1><p>Explore a procedural 3D city, drive a car, pass moving traffic and switch camera views. This is an early playable prototype, not a finished GTA-scale game.</p><button id="enter">ENTER CITY</button></section></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>
+(()=> {
+const canvas=document.createElement('canvas');canvas.id='game';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;touch-action:none';document.body.insertBefore(canvas,document.body.firstChild);
+const ctx=canvas.getContext('2d');
+const status=document.createElement('div');status.style.cssText='position:fixed;left:12px;top:72px;z-index:5;padding:8px 12px;border-radius:8px;background:#172633;color:white;font:12px system-ui';status.textContent='2D fallback renderer active';document.body.appendChild(status);
+const keys={};let x=0,z=0,heading=0,speed=0,third=true,last=0;
+const buildings=[];
+for(let gx=-5;gx<=5;gx++)for(let gz=-8;gz<=5;gz++){if(Math.abs(gx)<1||gz%3===0)continue;buildings.push({x:gx*34+(Math.random()-.5)*8,z:gz*38-40,w:12+Math.random()*8,h:12+Math.random()*35,d:12+Math.random()*8,c:['#b9a58e','#c6c8c4','#9cabb0','#d0bd9d','#a8b69d'][Math.floor(Math.random()*5)]})}
+const traffic=Array.from({length:9},(_,i)=>({x:i%2?7:-7,z:-100+i*38,s:7+i%4,c:['#e4bd43','#4d86b5','#e2e2dc','#4b9b72'][i%4]}));
+function resize(){canvas.width=Math.max(1,innerWidth*devicePixelRatio);canvas.height=Math.max(1,innerHeight*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
+function project(px,py,pz){const dx=px-x,dz=pz-z,co=Math.cos(heading),si=Math.sin(heading);const rx=dx*co-dz*si,rz=dx*si+dz*co;const depth=rz+(third?18:4);if(depth<1)return null;const f=(innerHeight*.85)/depth;return {x:innerWidth/2+rx*f,y:innerHeight*.48+(py-(third?7:2))*f,f,depth}}
+function poly(points,color){if(points.some(p=>!p))return;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+function box(b){const a=project(b.x,b.h,b.z),g=project(b.x+b.w,b.h,b.z),c=project(b.x+b.w,b.h,b.z+b.d),d=project(b.x,b.h,b.z+b.d),e=project(b.x,0,b.z),f=project(b.x+b.w,0,b.z),h=project(b.x+b.w,0,b.z+b.d),i=project(b.x,0,b.z+b.d);poly([a,g,c,d],b.c);poly([a,g,f,e],'#776e66');poly([g,c,h,f],'#59636a')}
+function draw(){const w=innerWidth,h=innerHeight;ctx.fillStyle='#9eb8c8';ctx.fillRect(0,0,w,h);
+ // distant skyline and ground
+ ctx.fillStyle='#71836c';ctx.fillRect(0,h*.48,w,h*.52);
+ // road grid in world space
+ for(let k=-9;k<=9;k++){let p=k*38;let a=project(p,0,z-350),b=project(p,0,z+350),c=project(p+13,0,z+350),d=project(p+13,0,z-350);poly([a,b,c,d],'#30343a');let e=project(-350,0,p),f=project(350,0,p),g=project(350,0,p+13),j=project(-350,0,p+13);poly([e,f,g,j],'#30343a')}
+ buildings.sort((a,b)=>b.z-a.z).forEach(box);
+ // moving traffic
+ traffic.forEach(t=>{const p=project(t.x,1,t.z);if(!p)return;const ww=Math.max(5,p.f*2),hh=Math.max(3,p.f*.8);ctx.fillStyle=t.c;ctx.fillRect(p.x-ww/2,p.y-hh,ww,hh);ctx.fillStyle='#263746';ctx.fillRect(p.x-ww*.3,p.y-hh*.8,ww*.6,hh*.3)});
+ // player vehicle, centered
+ const cy=h*(third?.76:.56),cw=Math.min(70,w*.16),ch=cw*.48;ctx.save();ctx.translate(w/2,cy);ctx.rotate(-heading*.6);ctx.fillStyle='#9c2f20';ctx.fillRect(-cw/2,-ch/2,cw,ch);ctx.fillStyle='#263f50';ctx.fillRect(-cw*.28,-ch*.42,cw*.56,ch*.42);ctx.fillStyle='#17191b';ctx.fillRect(-cw*.42,ch*.25,cw*.2,ch*.22);ctx.fillRect(cw*.22,ch*.25,cw*.2,ch*.22);ctx.restore();
+ // horizon and mini guidance
+ ctx.fillStyle='#ffffffaa';ctx.fillRect(0,h*.48,w,1);
+}
+function tick(t){const dt=Math.min((t-last)/1000||.016,.04);last=t;const up=keys.w||keys.ArrowUp,down=keys.s||keys.ArrowDown,left=keys.a||keys.ArrowLeft,right=keys.d||keys.ArrowRight;speed+=(up?24:0)-(down?30:0);speed*=Math.pow(.16,dt);speed=Math.max(-12,Math.min(34,speed));heading+=(Number(!!right)-Number(!!left))*dt*(.7+Math.abs(speed)*.025)*(speed>=0?1:-1);x+=Math.sin(heading)*speed*dt;z-=Math.cos(heading)*speed*dt;traffic.forEach(t=>{t.z+=t.s*dt;if(t.z>z+250)t.z=z-250});document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';draw();requestAnimationFrame(tick)}
+addEventListener('keydown',e=>{keys[e.key]=true;keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='v')third=!third;if(e.key.toLowerCase()==='r'){x=0;z=0;heading=0;speed=0}});
+addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false});
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.getElementById('cam').onclick=()=>third=!third;document.getElementById('reset').onclick=()=>{x=0;z=0;heading=0;speed=0};document.getElementById('enter').onclick=()=>document.getElementById('intro').style.display='none';
+requestAnimationFrame(tick);
+})();
+</script>
 <script>
 const THREE=window.THREE;
 const status=document.createElement('div');
