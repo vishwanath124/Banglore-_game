@@ -7,24 +7,36 @@
 <div id="intro"><section><h1>Bengaluru Open World</h1><p>Explore a procedural 3D city, drive a car, pass moving traffic and switch camera views. This is an early playable prototype, not a finished GTA-scale game.</p><button id="enter">ENTER CITY</button></section></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb8c8);scene.fog=new THREE.Fog(0x9eb8c8,100,330);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f4ff,0x526044,2));const sun=new THREE.DirectionalLight(0xffe2bd,2.3);sun.position.set(-70,100,60);sun.castShadow=true;scene.add(sun);
-const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),material(0x71836c));ground.rotation.x=-Math.PI/2;ground.position.y=-.1;ground.receiveShadow=true;scene.add(ground);
-function box(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-const asphalt=material(0x30343a),paint=material(0xe5d7a5);
-for(let i=-5;i<=5;i++){const p=i*38;box(520,.12,13,0,0,p,asphalt);box(13,.12,520,p,0,0,asphalt);box(520,.025,.16,0,.08,p-5.8,paint);box(520,.025,.16,0,.08,p+5.8,paint);box(.16,.025,520,p-5.8,.08,0,paint);box(.16,.025,520,p+5.8,.08,0,paint)}
-const palette=[0xd2b99d,0xc1c9c8,0xd6c9a8,0x9eafb8,0xb5a5a0,0xd8d5ca,0xa7b99e];
-for(let gx=-5;gx<5;gx++)for(let gz=-5;gz<5;gz++){const cx=gx*38+19,cz=gz*38+19;if(Math.abs(cx)<10||Math.abs(cz)<10)continue;for(let n=0;n<3;n++){const w=7+Math.random()*8,d=7+Math.random()*8,h=9+Math.random()*35,x=cx+(Math.random()-.5)*18,z=cz+(Math.random()-.5)*18;box(w,h,d,x,h/2,z,material(palette[Math.floor(Math.random()*palette.length)]));}}
-function tree(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,2.2,7),material(0x694a31));t.position.set(x,1.1,z);scene.add(t);const c=new THREE.Mesh(new THREE.SphereGeometry(1.7,8,7),material(0x356d49));c.position.set(x,2.9,z);scene.add(c)}
-for(let x=-220;x<220;x+=19)for(let z=-220;z<220;z+=19)if(Math.random()>.72&&Math.abs(x%38)>8&&Math.abs(z%38)>8)tree(x,z);
-const car=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.8,4),material(0xd94c31));body.position.y=1;car.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.8,.75,2),material(0x263f50));cabin.position.set(0,1.7,-.15);car.add(cabin);for(const x of [-1.15,1.15])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.28,12),material(0x17191b));w.rotation.z=Math.PI/2;w.position.set(x,.5,z);car.add(w)}scene.add(car);
-const traffic=[];for(let i=0;i<10;i++){const t=new THREE.Group();const v=new THREE.Mesh(new THREE.BoxGeometry(1.8,.7,3.3),material([0xe4bd43,0x4d86b5,0xe2e2dc,0x4b9b72][i%4]));v.position.y=.8;t.add(v);t.position.set(i%2?7:-7,0,-180+i*38);t.userData.speed=7+Math.random()*5;scene.add(t);traffic.push(t)}
-const keys={};let velocity=0,third=true;addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.toLowerCase()==='v')third=!third;if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>keys[e.key]=false);
-document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-function reset(){car.position.set(0,0,0);car.rotation.y=0;velocity=0}document.getElementById('cam').onclick=()=>third=!third;document.getElementById('reset').onclick=reset;document.getElementById('enter').onclick=()=>document.getElementById('intro').style.display='none';
-const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);const up=keys.w||keys.W||keys.ArrowUp,down=keys.s||keys.S||keys.ArrowDown,left=keys.a||keys.A||keys.ArrowLeft,right=keys.d||keys.D||keys.ArrowRight;velocity+=((up?23:0)-(down?28:0))*dt;if(!up&&!down)velocity*=Math.pow(.22,dt);velocity=THREE.MathUtils.clamp(velocity,-12,32);car.rotation.y+=(Number(right)-Number(left))*dt*(.7+Math.abs(velocity)*.03)*(velocity>=0?1:-1);car.translateZ(-velocity*dt);car.position.x=THREE.MathUtils.clamp(car.position.x,-245,245);car.position.z=THREE.MathUtils.clamp(car.position.z,-245,245);traffic.forEach(t=>{t.position.z+=t.userData.speed*dt;if(t.position.z>230)t.position.z=-230});const off=(third?new THREE.Vector3(0,7,12):new THREE.Vector3(0,1.8,.3)).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);camera.position.lerp(car.position.clone().add(off),1-Math.pow(.001,dt));const look=car.position.clone();look.y+=1.4;look.add(new THREE.Vector3(0,0,-8).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y));camera.lookAt(look);document.getElementById('speed').textContent=Math.round(Math.abs(velocity)*3.6)+' km/h';renderer.render(scene,camera)}loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const status=document.createElement('div');
+status.style.cssText='position:fixed;left:12px;top:72px;z-index:5;padding:8px 12px;border-radius:8px;background:#172633;color:white;font:12px system-ui;max-width:85vw';
+status.textContent='Loading 3D city…';document.body.appendChild(status);
+try{
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb8c8);scene.fog=new THREE.Fog(0x9eb8c8,100,420);
+ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
+ const renderer=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.insertBefore(renderer.domElement,document.body.firstChild);
+ camera.position.set(0,9,18);camera.lookAt(0,0,-12);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x65734e,2.2));
+ const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-60,100,40);scene.add(sun);
+ const mat=c=>new THREE.MeshLambertMaterial({color:c});
+ function addBox(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
+ addBox(520,.2,520,0,-.2,0,mat(0x71836c));
+ const road=mat(0x30343a),line=mat(0xe8d8a2);
+ for(let i=-5;i<=5;i++){let p=i*38;addBox(520,.12,13,0,0,p,road);addBox(13,.12,520,p,0,0,road);addBox(520,.03,.18,0,.08,p-5.8,line);addBox(520,.03,.18,0,.08,p+5.8,line);addBox(.18,.03,520,p-5.8,.08,0,line);addBox(.18,.03,520,p+5.8,.08,0,line)}
+ const colors=[0xd2b99d,0xc1c9c8,0xd6c9a8,0x9eafb8,0xb5a5a0,0xd8d5ca,0xa7b99e];
+ for(let x=-5;x<5;x++)for(let z=-5;z<5;z++){const cx=x*38+19,cz=z*38+19;if(Math.abs(cx)<10||Math.abs(cz)<10)continue;for(let n=0;n<4;n++){const w=7+Math.random()*7,d=7+Math.random()*7,h=10+Math.random()*38;addBox(w,h,d,cx+(Math.random()-.5)*17,h/2,cz+(Math.random()-.5)*17,mat(colors[Math.floor(Math.random()*colors.length)]))}}
+ function tree(x,z){addBox(.45,2.2,.45,x,1.1,z,mat(0x694a31));const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8,8,7),mat(0x356d49));crown.position.set(x,3,z);scene.add(crown)}
+ for(let x=-220;x<220;x+=19)for(let z=-220;z<220;z+=19)if(Math.random()>.75&&Math.abs(x%38)>8&&Math.abs(z%38)>8)tree(x,z);
+ const car=new THREE.Group();addBoxToCar(2.3,.8,4,0,1,0,0xd94c31);addBoxToCar(1.8,.75,2,0,1.7,-.15,0x263f50);scene.add(car);
+ function addBoxToCar(w,h,d,x,y,z,c){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));o.position.set(x,y,z);car.add(o)}
+ for(const x of [-1.15,1.15])for(const z of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.28,12),mat(0x17191b));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);car.add(wheel)}
+ const traffic=[];for(let i=0;i<8;i++){const t=new THREE.Group();const v=new THREE.Mesh(new THREE.BoxGeometry(1.8,.8,3.3),mat([0xe4bd43,0x4d86b5,0xe2e2dc,0x4b9b72][i%4]));v.position.y=.8;t.add(v);t.position.set(i%2?7:-7,0,-150+i*38);t.userData.speed=7+i%4;scene.add(t);traffic.push(t)}
+ const keys={};let speed=0,third=true;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key.toLowerCase()==='v')third=!third;if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
+ document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+ function reset(){car.position.set(0,0,0);car.rotation.y=0;speed=0}
+ document.getElementById('cam').onclick=()=>third=!third;document.getElementById('reset').onclick=reset;document.getElementById('enter').onclick=()=>document.getElementById('intro').style.display='none';
+ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const up=keys.w||keys.ArrowUp,down=keys.s||keys.ArrowDown,left=keys.a||keys.ArrowLeft,right=keys.d||keys.ArrowRight;speed+=(up?23:0)-(down?28:0);speed*=Math.pow(.22,dt);speed=THREE.MathUtils.clamp(speed,-12,32);car.rotation.y+=(Number(!!right)-Number(!!left))*dt*(.7+Math.abs(speed)*.03)*(speed>=0?1:-1);car.translateZ(-speed*dt);car.position.x=THREE.MathUtils.clamp(car.position.x,-245,245);car.position.z=THREE.MathUtils.clamp(car.position.z,-245,245);traffic.forEach(t=>{t.position.z+=t.userData.speed*dt;if(t.position.z>230)t.position.z=-230});const offset=(third?new THREE.Vector3(0,8,15):new THREE.Vector3(0,2,.5)).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);const desired=car.position.clone().add(offset);camera.position.lerp(desired,.12);const target=car.position.clone().add(new THREE.Vector3(0,1,-10).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y));camera.lookAt(target);document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';renderer.render(scene,camera)}
+ animate();status.textContent='3D city loaded ✓';setTimeout(()=>status.remove(),3500);
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}catch(err){status.textContent='3D failed: '+(err?.message||String(err))+' — check WebGL and reload';status.style.background='#7f1d1d';console.error(err)}
 </script></body></html>
