@@ -7,7 +7,7 @@
 <div id="hud"><div id="brand" class="panel">BENGALURU OPEN WORLD · CAMERA TEST</div><div id="note" class="panel">Tin Factory–KR Puram focused scene. First-pass landmark geometry; final road dimensions and alignments still need survey validation.</div><div id="speed" class="panel">0 km/h</div><div id="cams"><button data-cam="driver" class="active">DRIVER</button><button data-cam="chase">CHASE</button><button data-cam="top">TOP</button><button id="rotateView">ROTATE</button></div><div id="help" class="panel">Steer and accelerate. Keyboard: arrows or WASD.</div><div id="controls"><div class="pad"><span></span><button data-key="ArrowUp">▲</button><span></span><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div id="gas"><button data-key="ArrowUp">GO</button><button data-key="ArrowDown">BRAKE</button></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.160.0/build/three.min.js';"></script>
 <script>
-(()=>{
+(()=>{try{
 if(typeof THREE==='undefined'){document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;z-index:9999;top:18%;left:5%;right:5%;padding:16px;background:#401d24;color:white;border:2px solid #ff9b9b;border-radius:12px;font:16px system-ui">3D graphics failed to load. Check your internet connection and reload this page.</div>');return;}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb8c8);scene.fog=new THREE.Fog(0x9eb8c8,90,360);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
@@ -126,5 +126,5 @@ else if(mode==='chase'){const offset=car.localToWorld(new THREE.Vector3(0,5.2,10
 else{const offset=car.localToWorld(new THREE.Vector3(0,34,9));const target=car.localToWorld(new THREE.Vector3(0,0,-8));camera.position.lerp(offset,.12);camera.lookAt(target)}
 document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';renderer.render(scene,camera)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});setMode('chase');car.updateMatrixWorld(true);camera.position.copy(car.localToWorld(new THREE.Vector3(0,5.2,10)));camera.lookAt(car.localToWorld(new THREE.Vector3(0,1.1,-4)));animate();
-})();
+}catch(err){const box=document.createElement('div');box.style.cssText='position:fixed;z-index:99999;top:18%;left:4%;right:4%;padding:16px;background:#401d24;color:#fff;border:2px solid #ff9b9b;border-radius:12px;font:14px/1.45 system-ui;white-space:pre-wrap';box.textContent='GAME STARTUP ERROR: '+(err&&err.message?err.message:String(err));document.body.appendChild(box);console.error('Bengaluru Open World startup failed:',err);}})();
 </script></body></html>
