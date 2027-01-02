@@ -1,10 +1,30 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bengaluru Open World — Driving Camera Preview</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9eb8c8;font-family:system-ui;color:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9eb8c8;font-family:system-ui;color:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}#fallbackScene{position:fixed;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}body>canvas:not(#fallbackScene){position:fixed;inset:0;z-index:1}#hud{z-index:2}
 #hud{position:fixed;inset:0;pointer-events:none}.panel{background:#142431e8;border:1px solid #ffffff55;border-radius:12px;padding:9px 12px}#brand{position:absolute;top:10px;left:10px;font-weight:750}#note{position:absolute;top:54px;left:10px;max-width:280px;font-size:11px;color:#e3edf2}#speed{position:absolute;bottom:14px;left:10px;font-weight:800;font-size:19px}#cams{position:absolute;top:10px;right:10px;display:flex;gap:5px;pointer-events:auto}button{border:1px solid #ffffff66;border-radius:9px;background:#243c4d;color:#fff;padding:9px 10px;font-weight:700;touch-action:none}button.active{background:#d46b32}#controls{position:absolute;right:10px;bottom:12px;display:flex;align-items:end;gap:10px;pointer-events:auto}.pad{display:grid;grid-template-columns:repeat(3,43px);gap:5px}.pad button{height:43px;padding:0;font-size:18px}#gas{display:flex;flex-direction:column;gap:5px}#gas button{height:43px;min-width:54px}#help{position:absolute;bottom:14px;left:100px;font-size:11px;color:#fff;max-width:135px}@media(max-width:430px){#note{max-width:220px}#cams{top:auto;bottom:75px;right:10px}#help{display:none}}
 </style></head><body>
 <div id="hud"><div id="brand" class="panel">BENGALURU OPEN WORLD · CAMERA TEST</div><div id="note" class="panel">Tin Factory–KR Puram focused scene. First-pass landmark geometry; final road dimensions and alignments still need survey validation.</div><div id="speed" class="panel">0 km/h</div><div id="cams"><button data-cam="driver" class="active">DRIVER</button><button data-cam="chase">CHASE</button><button data-cam="top">TOP</button><button id="rotateView">ROTATE</button></div><div id="help" class="panel">Steer and accelerate. Keyboard: arrows or WASD.</div><div id="controls"><div class="pad"><span></span><button data-key="ArrowUp">▲</button><span></span><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div id="gas"><button data-key="ArrowUp">GO</button><button data-key="ArrowDown">BRAKE</button></div></div></div>
+<canvas id="fallbackScene"></canvas>
+<script>
+(()=>{const c=document.getElementById('fallbackScene'),ctx=c.getContext('2d');let w=0,h=0,t=0,x=0,z=0,steer=0;
+function size(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);w=innerWidth;h=innerHeight}
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill()}
+function draw(){t+=.016;const W=innerWidth,H=innerHeight;ctx.clearRect(0,0,W,H);
+const sky=ctx.createLinearGradient(0,0,0,H*.65);sky.addColorStop(0,'#83b6d2');sky.addColorStop(1,'#d4d6cb');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+poly([[0,H*.52],[W,H*.52],[W,H],[0,H]],'#77796e');
+const horizon=H*.48,cx=W*.5,roadTop=W*.07,roadBottom=W*.82;
+poly([[cx-roadTop/2,horizon],[cx+roadTop/2,horizon],[cx+roadBottom/2,H],[cx-roadBottom/2,H]],'#34393d');
+for(let i=0;i<7;i++){let y=horizon+(H-horizon)*((i+1)/8)**2;let ww=2+(W*.012)*(i+1);ctx.fillStyle='#eee1bd';ctx.fillRect(cx-ww/2,y,ww,Math.max(2,(i+1)*1.4))}
+for(let side of [-1,1])for(let i=0;i<8;i++){let d=(i/8+(t*.025)%1)%1,yy=horizon+d*d*(H-horizon),scale=.18+d*1.45,bw=(W*.045)*scale,bh=(H*.13)*scale,bx=cx+side*(W*.12+d*W*.38);ctx.fillStyle=['#b9a78e','#a4b3b4','#c7b7a5','#8e999d'][i%4];ctx.fillRect(bx-bw/2,yy-bh,bw,bh);ctx.fillStyle='#354d59';for(let j=0;j<3;j++)ctx.fillRect(bx-bw*.32+j*bw*.28,yy-bh*.8,bw*.13,bh*.16)}
+function car(px,py,s,color){ctx.save();ctx.translate(px,py);ctx.scale(s,s);ctx.fillStyle='#15191c';ctx.fillRect(-25,2,50,14);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(-23,-18);ctx.lineTo(-14,-29);ctx.lineTo(14,-29);ctx.lineTo(24,-17);ctx.lineTo(30,0);ctx.closePath();ctx.fill();ctx.fillStyle='#263f4d';ctx.fillRect(-14,-25,28,12);ctx.restore()}
+car(cx,H*.82,1.15,'#b73c2c');car(cx-W*.18,H*.69,.62,'#d6a51e');car(cx+W*.2,H*.7,.58,'#1764a0');
+ctx.fillStyle='rgba(15,29,38,.8)';ctx.font='bold 14px system-ui';ctx.fillText('BENGALURU OPEN WORLD · SAFE PREVIEW MODE',14,H-18);
+requestAnimationFrame(draw)}
+size();addEventListener('resize',size);draw();
+window.__show3D=()=>{c.style.display='none'};
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js';"></script>
 <script>
 (()=>{try{
@@ -124,7 +144,7 @@ car.updateMatrixWorld(true);
 if(mode==='driver'){const eye=car.localToWorld(new THREE.Vector3(0,2.8,-2.9));const forward=car.localToWorld(new THREE.Vector3(0,1.2,-30));camera.position.lerp(eye,.18);camera.lookAt(forward)}
 else if(mode==='chase'){const offset=car.localToWorld(new THREE.Vector3(0,5.2,10));const target=car.localToWorld(new THREE.Vector3(0,1.1,-4));camera.position.lerp(offset,.12);camera.lookAt(target)}
 else{const offset=car.localToWorld(new THREE.Vector3(0,34,9));const target=car.localToWorld(new THREE.Vector3(0,0,-8));camera.position.lerp(offset,.12);camera.lookAt(target)}
-document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';renderer.render(scene,camera)}
+document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';renderer.render(scene,camera);if(window.__show3D)window.__show3D()}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});setMode('chase');car.updateMatrixWorld(true);camera.position.copy(car.localToWorld(new THREE.Vector3(0,5.2,10)));camera.lookAt(car.localToWorld(new THREE.Vector3(0,1.1,-4)));animate();
 }catch(err){const box=document.createElement('div');box.style.cssText='position:fixed;z-index:99999;top:18%;left:4%;right:4%;padding:16px;background:#401d24;color:#fff;border:2px solid #ff9b9b;border-radius:12px;font:14px/1.45 system-ui;white-space:pre-wrap';box.textContent='GAME STARTUP ERROR: '+(err&&err.message?err.message:String(err));document.body.appendChild(box);console.error('Bengaluru Open World startup failed:',err);}})();
 </script></body></html>
