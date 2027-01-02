@@ -1,1 +1,22 @@
-<!-- Preview file contents will be supplied in repository commit. -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bengaluru 3D Explorer</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>html,body,#map{height:100%;margin:0}body{font:14px system-ui;background:#101820;color:white}.panel{position:absolute;z-index:2;top:12px;left:12px;max-width:340px;background:#101b26ed;padding:14px;border:1px solid #526575;border-radius:12px}.muted{font-size:12px;color:#c7d2da}.buttons{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}button{padding:8px;border-radius:8px;border:1px solid #789;background:#263b4b;color:white}.status{font-size:11px;color:#8ee0d7;margin-top:8px}.note{font-size:11px;color:#d4dce2;margin-top:8px;line-height:1.4}</style></head>
+<body><div id="map"></div><div class="panel"><b>Bengaluru 3D Explorer</b><div class="muted">Tin Factory · Old Madras Road · KR Puram</div><div class="buttons"><button id="all">Corridor</button><button id="tin">Tin Factory</button><button id="kr">KR Puram</button><button id="top">Top view</button><button id="tilt">Tilt</button></div><div class="note">3D building footprints and mapped streets. Corridor overlays are indicative, not surveyed metro or flyover models.</div><div class="status" id="status">Loading map…</div></div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script><script>
+const T=[77.6768,13.0098],K=[77.695,13.0075],C=[77.6865,13.0087];
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:C,zoom:14.8,pitch:60,bearing:-18,antialias:true});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+map.on('load',()=>{
+ const ls=map.getStyle().layers, lab=ls.find(x=>x.type==='symbol'&&x.layout&&x.layout['text-field']);
+ if(map.getSource('openmaptiles'))map.addLayer({id:'buildings-3d',source:'openmaptiles','source-layer':'building',type:'fill-extrusion',minzoom:13,paint:{'fill-extrusion-color':'#8499a9','fill-extrusion-height':['case',['has','render_height'],['get','render_height'],['has','height'],['get','height'],8],'fill-extrusion-base':['case',['has','render_min_height'],['get','render_min_height'],0],'fill-extrusion-opacity':.88}},lab&&lab.id);
+ const points=[['Tin Factory Junction',T],['KR Puram',K]];
+ points.forEach(([n,c])=>new maplibregl.Marker({color:'#ffae28'}).setLngLat(c).setPopup(new maplibregl.Popup().setText(n)).addTo(map));
+ map.addSource('guides',{type:'geojson',data:{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[T,[77.681,13.0105],[77.687,13.009],[77.695,13.0075]]}}]}});
+ map.addLayer({id:'corridor-guide',type:'line',source:'guides',paint:{'line-color':'#24c2d4','line-width':4,'line-dasharray':[2,1]}});
+ document.getElementById('status').textContent='Map loaded · drag, zoom and tilt';
+});
+map.on('error',e=>{if(e.error)document.getElementById('status').textContent='Map loading error: '+e.error.message});
+function go(c,z,p,b){map.flyTo({center:c,zoom:z,pitch:p,bearing:b,duration:1200})}
+document.getElementById('all').onclick=()=>go(C,14.8,60,-18);document.getElementById('tin').onclick=()=>go(T,16.5,65,-18);document.getElementById('kr').onclick=()=>go(K,16,60,-18);document.getElementById('top').onclick=()=>go(C,15,0,0);document.getElementById('tilt').onclick=()=>map.easeTo({pitch:map.getPitch()>25?0:65,duration:800});
+</script></body></html>
