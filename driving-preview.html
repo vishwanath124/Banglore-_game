@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bengaluru Open World — Driving Camera Preview</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9eb8c8;font-family:system-ui;color:#fff}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}.panel{background:#142431e8;border:1px solid #ffffff55;border-radius:12px;padding:9px 12px}#brand{position:absolute;top:10px;left:10px;font-weight:750}#note{position:absolute;top:54px;left:10px;max-width:280px;font-size:11px;color:#e3edf2}#speed{position:absolute;bottom:14px;left:10px;font-weight:800;font-size:19px}#cams{position:absolute;top:10px;right:10px;display:flex;gap:5px;pointer-events:auto}button{border:1px solid #ffffff66;border-radius:9px;background:#243c4d;color:#fff;padding:9px 10px;font-weight:700;touch-action:none}button.active{background:#d46b32}#controls{position:absolute;right:10px;bottom:12px;display:flex;align-items:end;gap:10px;pointer-events:auto}.pad{display:grid;grid-template-columns:repeat(3,43px);gap:5px}.pad button{height:43px;padding:0;font-size:18px}#gas{display:flex;flex-direction:column;gap:5px}#gas button{height:43px;min-width:54px}#help{position:absolute;bottom:14px;left:100px;font-size:11px;color:#fff;max-width:135px}@media(max-width:430px){#note{max-width:220px}#cams{top:auto;bottom:75px;right:10px}#help{display:none}}
+</style></head><body>
+<div id="hud"><div id="brand" class="panel">BENGALURU OPEN WORLD · CAMERA TEST</div><div id="note" class="panel">Phase 1 camera and driving test. This is a separate prototype scene, not the surveyed Tin Factory road network yet.</div><div id="speed" class="panel">0 km/h</div><div id="cams"><button data-cam="driver" class="active">DRIVER</button><button data-cam="chase">CHASE</button><button data-cam="top">TOP</button></div><div id="help" class="panel">Steer and accelerate. Keyboard: arrows or WASD.</div><div id="controls"><div class="pad"><span></span><button data-key="ArrowUp">▲</button><span></span><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div id="gas"><button data-key="ArrowUp">GO</button><button data-key="ArrowDown">BRAKE</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb8c8);scene.fog=new THREE.Fog(0x9eb8c8,90,360);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,600);
+scene.add(new THREE.HemisphereLight(0xe8f4ff,0x65705c,2.0));const sun=new THREE.DirectionalLight(0xfff0d8,2.4);sun.position.set(-45,85,35);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const asphalt=mat(0x30363a),lineMat=mat(0xf0dfad),concrete=mat(0x9b9d99),glass=mat(0x24495b,.25,.2),rubber=mat(0x17191b),white=mat(0xe6e4dc),red=mat(0xb83d2c),yellow=mat(0xd8a92f),green=mat(0x7b9276);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),green);ground.rotation.x=-Math.PI/2;ground.position.y=-.15;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(18,700),asphalt);road.rotation.x=-Math.PI/2;road.position.set(0,0,-250);road.receiveShadow=true;scene.add(road);
+for(const x of [-8.65,8.65]){const curb=new THREE.Mesh(new THREE.BoxGeometry(.35,.28,700),concrete);curb.position.set(x,.05,-250);scene.add(curb)}
+for(const x of [-5.8,5.8]){for(let z=45;z>-590;z-=12){const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,5.5),lineMat);dash.position.set(x,.025,z);scene.add(dash)}}
+const sidewalkMat=mat(0xb9b8ae);for(const x of [-10,10]){const s=new THREE.Mesh(new THREE.BoxGeometry(2,.2,700),sidewalkMat);s.position.set(x,-.02,-250);scene.add(s)}
+// Varied roadside buildings with windows, balconies and rooftop structures.
+const facades=[0xc7b69e,0xd5d0c2,0xaebfc0,0xc7a99a,0xb7b8a6,0x9eafb9,0xd2c4ad];
+for(let side of [-1,1])for(let i=0;i<48;i++){const z=35-i*12.5-Math.random()*4,w=5+Math.random()*8,d=7+Math.random()*7,h=7+Math.random()*28;const x=side*(15+Math.random()*17);const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(facades[i%facades.length]));body.position.y=h/2;body.castShadow=true;g.add(body);
+const floors=Math.max(2,Math.floor(h/3.2));for(let f=0;f<floors;f++)for(let col=0;col<Math.max(2,Math.floor(w/2.2));col++){const win=new THREE.Mesh(new THREE.BoxGeometry(.85,1.15,.06),glass);win.position.set(-w/2+1.2+col*2.1,1.7+f*3.1,-d/2-.04);g.add(win);if(i%4===0){const balcony=new THREE.Mesh(new THREE.BoxGeometry(1.25,.12,.6),concrete);balcony.position.set(-w/2+1.2+col*2.1,1.15+f*3.1,-d/2-.32);g.add(balcony)}}const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.55,.8,d*.45),mat(0x78858a));roof.position.set(0,h+.4,0);g.add(roof);g.position.set(x,0,z);scene.add(g);
+const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,2,7),mat(0x70523a));trunk.position.y=1;tree.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.4,9,7),mat(0x456e4a));crown.position.y=3;tree.add(crown);tree.position.set(side*(11+Math.random()*2),0,z+5);scene.add(tree)}
+// Distinctive car mesh with sloped bonnet, cabin, glass, bumpers, wheels and lamps.
+const car=new THREE.Group();scene.add(car);
+const lower=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.15),red);lower.position.y=.72;lower.castShadow=true;car.add(lower);
+const bonnet=new THREE.Mesh(new THREE.BoxGeometry(1.98,.22,1.25),mat(0xc64a35,.45));bonnet.position.set(0,1.04,-1.35);car.add(bonnet);
+const cabinGeo=new THREE.BufferGeometry();const verts=new Float32Array([-0.88,1.02,-.78,.88,1.02,-.78,.7,1.92,.62,-.7,1.92,.62,-.88,1.02,-.78,-.7,1.92,.62,-.7,1.92,.62,.7,1.92,.62,.88,1.02,-.78]);cabinGeo.setAttribute('position',new THREE.BufferAttribute(verts,3));cabinGeo.setIndex([0,1,2,0,2,3,4,5,6,4,6,7,4,7,8]);cabinGeo.computeVertexNormals();const cabin=new THREE.Mesh(cabinGeo,new THREE.MeshStandardMaterial({color:0x263b45,metalness:.25,roughness:.25,side:THREE.DoubleSide}));car.add(cabin);
+const wind=new THREE.Mesh(new THREE.BoxGeometry(1.42,.68,.035),glass);wind.position.set(0,1.56,-.1);wind.rotation.x=-.32;car.add(wind);
+for(const x of [-1,1]){const wheelMat=rubber;for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.22,20),wheelMat);wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.02,.48,z);car.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.23,12),mat(0x9da6aa,.3,.7));hub.rotation.z=Math.PI/2;hub.position.set(x*1.03,.48,z);car.add(hub)}const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.06),mat(0xffefbd));lamp.position.set(x*.67,.86,-2.1);car.add(lamp);const tail=new THREE.Mesh(new THREE.BoxGeometry(.38,.16,.06),mat(0xc51e18));tail.position.set(x*.68,.86,2.1);car.add(tail)}
+const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.1,.2,.16),mat(0x30383b));bumper.position.set(0,.48,-2.12);car.add(bumper);
+let mode='driver',speed=0,steer=0,keys={};const clock=new THREE.Clock();
+function setMode(m){mode=m;document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('active',b.dataset.cam===m))}
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setMode(b.dataset.cam));
+function keyDown(k){keys[k]=true}function keyUp(k){keys[k]=false}
+addEventListener('keydown',e=>keyDown(e.key));addEventListener('keyup',e=>keyUp(e.key));
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keyDown(k);b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keyUp(k)))});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const go=keys.ArrowUp||keys.w,brake=keys.ArrowDown||keys.s,left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;speed+=((go?13:0)-(brake?20:0))*dt;speed*=Math.pow(.22,dt);speed=THREE.MathUtils.clamp(speed,-5,28);steer+=(Number(!!right)-Number(!!left))*dt*1.8;steer*=Math.pow(.05,dt);car.rotation.y-=steer*dt*(.45+Math.abs(speed)*.025);car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(car.rotation.y)*speed*dt,-6.8,6.8);car.position.z-=Math.cos(car.rotation.y)*speed*dt;
+if(car.position.z<-470)car.position.z=20;
+if(mode==='driver'){const eye=new THREE.Vector3(0,1.68,-.35).applyMatrix4(car.matrixWorld);const forward=new THREE.Vector3(0,1.62,-38).applyMatrix4(car.matrixWorld);camera.position.lerp(eye,.18);camera.lookAt(forward)}
+else if(mode==='chase'){const offset=new THREE.Vector3(0,5.2,10).applyMatrix4(car.matrixWorld);camera.position.lerp(offset,.08);camera.lookAt(car.position.x,1.1,car.position.z-4)}
+else{const offset=new THREE.Vector3(0,34,9).applyMatrix4(car.matrixWorld);camera.position.lerp(offset,.08);camera.lookAt(car.position.x,0,car.position.z-8)}
+document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});setMode('driver');animate();
+})();
+</script></body></html>
