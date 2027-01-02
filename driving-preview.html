@@ -18,7 +18,9 @@ poly([[cx-roadTop/2,horizon],[cx+roadTop/2,horizon],[cx+roadBottom/2,H],[cx-road
 for(let i=0;i<7;i++){let y=horizon+(H-horizon)*((i+1)/8)**2;let ww=2+(W*.012)*(i+1);ctx.fillStyle='#eee1bd';ctx.fillRect(cx-ww/2,y,ww,Math.max(2,(i+1)*1.4))}
 for(let side of [-1,1])for(let i=0;i<8;i++){let d=(i/8+(t*.025)%1)%1,yy=horizon+d*d*(H-horizon),scale=.18+d*1.45,bw=(W*.045)*scale,bh=(H*.13)*scale,bx=cx+side*(W*.12+d*W*.38);ctx.fillStyle=['#b9a78e','#a4b3b4','#c7b7a5','#8e999d'][i%4];ctx.fillRect(bx-bw/2,yy-bh,bw,bh);ctx.fillStyle='#354d59';for(let j=0;j<3;j++)ctx.fillRect(bx-bw*.32+j*bw*.28,yy-bh*.8,bw*.13,bh*.16)}
 function car(px,py,s,color){ctx.save();ctx.translate(px,py);ctx.scale(s,s);ctx.fillStyle='#15191c';ctx.fillRect(-25,2,50,14);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(-23,-18);ctx.lineTo(-14,-29);ctx.lineTo(14,-29);ctx.lineTo(24,-17);ctx.lineTo(30,0);ctx.closePath();ctx.fill();ctx.fillStyle='#263f4d';ctx.fillRect(-14,-25,28,12);ctx.restore()}
-car(cx,H*.82,1.15,'#b73c2c');car(cx-W*.18,H*.69,.62,'#d6a51e');car(cx+W*.2,H*.7,.58,'#1764a0');
+car(cx,H*.82,1.15,'#b73c2c');
+ function trafficCar(progress,lane,color){const p=(progress+t*.045)%1,y=horizon+Math.pow(p,1.65)*(H-horizon)*.72,s=.18+p*.62,xx=cx+lane*(W*.07+p*W*.3);car(xx,y,s,color)}
+ trafficCar(.12,-1,'#d6a51e');trafficCar(.48,1,'#1764a0');trafficCar(.73,-1,'#23834b');
 ctx.fillStyle='rgba(15,29,38,.8)';ctx.font='bold 14px system-ui';ctx.fillText('BENGALURU OPEN WORLD · SAFE PREVIEW MODE',14,H-18);
 requestAnimationFrame(draw)}
 size();addEventListener('resize',size);draw();
@@ -133,7 +135,7 @@ const routes=[
  {p:[[225,0,4.8],[165,0,4.8],[132,3.5,4.8],[105,7,4.8],[48,5.5,4.8],[28,1.2,4.8],[0,0,4.8],[-45,0,4.8],[-95,0,4.8]],v:7},
  {p:[[-39,0,1],[-24,0,14],[-10,0,32],[10,0,54],[35,0,72],[68,0,82]],v:6}
 ];
-function addTraffic(obj,r,t){const curve=new THREE.CatmullRomCurve3(routes[r].p.map(p=>new THREE.Vector3(p[0],p[1],p[2])));obj.userData={curve,progress:t,speed:routes[r].v};const p=curve.getPointAt(t),d=curve.getTangentAt(t);obj.position.copy(p);obj.rotation.y=Math.atan2(-d.x,-d.z);scene.add(obj);traffic.push(obj)}
+function addTraffic(obj,r,t){const curve=new THREE.CatmullRomCurve3(routes[r].p.map(p=>new THREE.Vector3(p[0],p[1],p[2])));obj.userData={curve,progress:t,speed:routes[r].v};const p=curve.getPointAt(t),d=curve.getTangentAt(t);obj.position.copy(p);const forward=new THREE.Vector3(d.x,0,d.z).normalize();obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),forward);scene.add(obj);traffic.push(obj)}
 addTraffic(makeAuto(0xd7a51d),0,.08);addTraffic(makeAuto(0x23834b),1,.19);addTraffic(makeAuto(0x2470a8),0,.34);addTraffic(makeAuto(0xe1c7a0),1,.48);addTraffic(makeAuto(0xc44a32),0,.63);addTraffic(makeBus(0x1764a0),0,.25);addTraffic(makeBus(0xc72f27),1,.72);
 let mode='chase',speed=0,steer=0,keys={};const clock=new THREE.Clock();
 function setMode(m){mode=m;document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('active',b.dataset.cam===m))}
@@ -143,7 +145,7 @@ function keyDown(k){keys[k]=true}function keyUp(k){keys[k]=false}
 addEventListener('keydown',e=>keyDown(e.key));addEventListener('keyup',e=>keyUp(e.key));
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keyDown(k);b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keyUp(k)))});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const go=keys.ArrowUp||keys.w,brake=keys.ArrowDown||keys.s,left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;speed+=((go?13:0)-(brake?20:0))*dt;speed*=Math.pow(.22,dt);speed=THREE.MathUtils.clamp(speed,-5,28);steer+=(Number(!!right)-Number(!!left))*dt*1.8;steer*=Math.pow(.05,dt);car.rotation.y-=steer*dt*(.45+Math.abs(speed)*.025);car.position.x=car.position.x+Math.sin(car.rotation.y)*speed*dt;car.position.z-=Math.cos(car.rotation.y)*speed*dt;
-traffic.forEach(v=>{v.userData.progress=(v.userData.progress+dt*v.userData.speed/360)%1;const p=v.userData.curve.getPointAt(v.userData.progress),d=v.userData.curve.getTangentAt(v.userData.progress);v.position.copy(p);v.rotation.y=Math.atan2(-d.x,-d.z)});
+traffic.forEach(v=>{v.userData.progress=(v.userData.progress+dt*v.userData.speed/360)%1;const p=v.userData.curve.getPointAt(v.userData.progress),d=v.userData.curve.getTangentAt(v.userData.progress);v.position.copy(p);const forward=new THREE.Vector3(d.x,0,d.z).normalize();v.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),forward)});
 if(car.position.x>205){car.position.x=-58;car.position.z=0;}if(car.position.x< -110){car.position.x=205;car.position.z=0;}
 car.updateMatrixWorld(true);
 if(mode==='driver'){const eye=car.localToWorld(new THREE.Vector3(0,2.8,-2.9));const forward=car.localToWorld(new THREE.Vector3(0,1.2,-30));camera.position.lerp(eye,.18);camera.lookAt(forward)}
