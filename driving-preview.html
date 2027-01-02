@@ -13,7 +13,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,600);
 scene.add(new THREE.HemisphereLight(0xe8f4ff,0x65705c,2.0));const sun=new THREE.DirectionalLight(0xfff0d8,2.4);sun.position.set(-45,85,35);sun.castShadow=true;scene.add(sun);
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const asphalt=mat(0x30363a),lineMat=mat(0xf0dfad),concrete=mat(0x9b9d99),glass=mat(0x24495b,.25,.2),rubber=mat(0x17191b),white=mat(0xe6e4dc),red=mat(0xb83d2c),yellow=mat(0xd8a92f),green=mat(0x7b9276);
+const asphalt=mat(0x30363a),lineMat=mat(0xf0dfad),concrete=mat(0x9b9d99),glass=mat(0x24495b,.25,.2),rubber=mat(0x17191b),white=mat(0xe6e4dc),red=mat(0xb83d2c),yellow=mat(0xd8a92f),green=mat(0x77766e),buildingMats=[mat(0xb9a58c),mat(0x8e999e),mat(0xc4b8a2),mat(0x9b8878),mat(0x737e83)],windowMat=mat(0x344b59,.3,.25);
 
 // Focused Tin Factory–KR Puram junction scene. Roads and landmark geometry are
 // an authored first pass aligned to the repository's mapped corridor markers.
@@ -48,6 +48,18 @@ const facades=[0xc7b69e,0xd5d0c2,0xaebfc0,0xc7a99a,0xb7b8a6,0x9eafb9,0xd2c4ad];
 function building(x,z,w,d,h,seed){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(facades[seed%facades.length]));body.position.y=h/2;body.castShadow=true;g.add(body);
  const cols=Math.max(2,Math.floor(w/2.1)),floors=Math.max(2,Math.floor(h/3));for(let fy=0;fy<floors;fy++)for(let cx=0;cx<cols;cx++){const win=new THREE.Mesh(new THREE.BoxGeometry(.85,1.05,.07),glass);win.position.set(-w/2+1+cx*(w-2)/(cols-1),1.5+fy*3,-d/2-.05);g.add(win);if(seed%3===0){const balcony=new THREE.Mesh(new THREE.BoxGeometry(1.2,.12,.65),concrete);balcony.position.set(-w/2+1+cx*(w-2)/(cols-1),1.05+fy*3,-d/2-.32);g.add(balcony)}}const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.5,.7,d*.5),mat(0x78858a));roof.position.y=h+.35;g.add(roof);g.position.set(x,0,z);scene.add(g)}
 for(let i=0;i<16;i++){const x=-78+i*10;building(x,-23-(i%3)*5,6+(i%3)*2,7,8+(i%4)*3,i);building(x,25+(i%4)*4,7+(i%2)*3,8,10+(i%5)*3,i+2)}
+// Varied Bengaluru roadside buildings with floor bands and window details.
+function makeBuilding(x,z,w,d,h,idx){
+ const g=new THREE.Group(),base=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[idx%buildingMats.length]);base.position.y=h/2;g.add(base);
+ const floors=Math.max(2,Math.floor(h/3.1));
+ for(let f=0;f<floors;f++){const y=2+f*3.05;if(y>h-.7)break;
+  for(let side of [-1,1])for(let n=0;n<Math.max(2,Math.floor(w/2.8));n++){const win=new THREE.Mesh(new THREE.BoxGeometry(.95,1.25,.06),windowMat);win.position.set(-w/2+1.5+n*2.7,y,side*(d/2+.035));g.add(win)}
+  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.08,.12,d+.08),mat(0x6d6a63));band.position.y=y-1.35;g.add(band);
+ }
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.55,.7,d*.55),buildingMats[(idx+2)%buildingMats.length]);roof.position.y=h+.35;g.add(roof);
+ g.position.set(x,0,z);scene.add(g);
+}
+for(let i=0;i<19;i++){const x=-86+i*16;makeBuilding(x,-31-(i%3)*5,9+(i%3)*2,8,12+(i%5)*4,i);makeBuilding(x,34+(i%4)*4,10+(i%2)*3,9,15+(i%4)*3,i+1)}
 // Roadside trees are placed in landscaped pockets, not in the carriageway.
 for(let side of [-1,1])for(let i=0;i<17;i++){const x=-82+i*9,z=side*(14+(i%3)*2);const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,2.5,8),mat(0x70523a));trunk.position.y=1.25;tree.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8,10,8),mat(0x456e4a));crown.position.y=3.5;tree.add(crown);tree.position.set(x,0,z);scene.add(tree)}
 // Landmark signboards orient visitors toward the actual local corridors.
