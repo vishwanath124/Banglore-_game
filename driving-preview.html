@@ -110,7 +110,7 @@ const car=makeCar(0xb83d2c);car.position.set(-58,0,0);car.rotation.y=Math.PI/2;s
 const traffic=[];
 for(const [x,z,rot,col] of [[-47,-5,0,0xd7a51d],[-36,5,Math.PI,0x23834b],[-23,-5,0,0x2470a8],[-10,5,Math.PI,0xe1c7a0],[12,-5,0,0xc44a32],[35,5,Math.PI,0xe1c7a0]]){const a=makeAuto(col);a.position.set(x,0,z);a.rotation.y=rot;scene.add(a);traffic.push(a)}
 const bus=makeBus(0x1764a0);bus.position.set(-31,0,-5.4);bus.rotation.y=0;scene.add(bus);traffic.push(bus);
-let mode='driver',speed=0,steer=0,keys={};const clock=new THREE.Clock();
+let mode='chase',speed=0,steer=0,keys={};const clock=new THREE.Clock();
 function setMode(m){mode=m;document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('active',b.dataset.cam===m))}
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setMode(b.dataset.cam));
 document.getElementById('rotateView').addEventListener('click',async()=>{try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){document.getElementById('note').textContent='For landscape view, turn on Auto-rotate in Android Quick Settings, then rotate your phone sideways.';}});
@@ -120,10 +120,11 @@ document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addE
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const go=keys.ArrowUp||keys.w,brake=keys.ArrowDown||keys.s,left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;speed+=((go?13:0)-(brake?20:0))*dt;speed*=Math.pow(.22,dt);speed=THREE.MathUtils.clamp(speed,-5,28);steer+=(Number(!!right)-Number(!!left))*dt*1.8;steer*=Math.pow(.05,dt);car.rotation.y-=steer*dt*(.45+Math.abs(speed)*.025);car.position.x=car.position.x+Math.sin(car.rotation.y)*speed*dt;car.position.z-=Math.cos(car.rotation.y)*speed*dt;
 traffic.forEach((v,i)=>{v.position.x-=dt*(2.2+i%3);if(v.position.x< -105)v.position.x=125;});
 if(car.position.x>205){car.position.x=-58;car.position.z=0;}if(car.position.x< -110){car.position.x=205;car.position.z=0;}
-if(mode==='driver'){const eye=new THREE.Vector3(0,1.68,-.35).applyMatrix4(car.matrixWorld);const forward=new THREE.Vector3(0,1.62,-38).applyMatrix4(car.matrixWorld);camera.position.lerp(eye,.18);camera.lookAt(forward)}
-else if(mode==='chase'){const offset=new THREE.Vector3(0,5.2,10).applyMatrix4(car.matrixWorld);camera.position.lerp(offset,.08);camera.lookAt(car.position.x,1.1,car.position.z-4)}
-else{const offset=new THREE.Vector3(0,34,9).applyMatrix4(car.matrixWorld);camera.position.lerp(offset,.08);camera.lookAt(car.position.x,0,car.position.z-8)}
+car.updateMatrixWorld(true);
+if(mode==='driver'){const eye=car.localToWorld(new THREE.Vector3(0,2.8,-2.9));const forward=car.localToWorld(new THREE.Vector3(0,1.2,-30));camera.position.lerp(eye,.18);camera.lookAt(forward)}
+else if(mode==='chase'){const offset=car.localToWorld(new THREE.Vector3(0,5.2,10));const target=car.localToWorld(new THREE.Vector3(0,1.1,-4));camera.position.lerp(offset,.12);camera.lookAt(target)}
+else{const offset=car.localToWorld(new THREE.Vector3(0,34,9));const target=car.localToWorld(new THREE.Vector3(0,0,-8));camera.position.lerp(offset,.12);camera.lookAt(target)}
 document.getElementById('speed').textContent=Math.round(Math.abs(speed)*3.6)+' km/h';renderer.render(scene,camera)}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});setMode('driver');animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});setMode('chase');car.updateMatrixWorld(true);camera.position.copy(car.localToWorld(new THREE.Vector3(0,5.2,10)));camera.lookAt(car.localToWorld(new THREE.Vector3(0,1.1,-4)));animate();
 })();
 </script></body></html>
