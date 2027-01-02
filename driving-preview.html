@@ -111,7 +111,8 @@ for(const [x,z,rot,col] of [[-47,-5,0,0xd7a51d],[-36,5,Math.PI,0x23834b],[-23,-5
 const bus=makeBus(0x1764a0);bus.position.set(-31,0,-5.4);bus.rotation.y=0;scene.add(bus);traffic.push(bus);
 let mode='driver',speed=0,steer=0,keys={};const clock=new THREE.Clock();
 function setMode(m){mode=m;document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('active',b.dataset.cam===m))}
-document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setMode(b.dataset.cam));\ndocument.getElementById('rotateView').addEventListener('click',async()=>{try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){document.getElementById('note').textContent='For landscape view, turn on Auto-rotate in Android Quick Settings, then rotate your phone sideways.';}});
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setMode(b.dataset.cam));
+document.getElementById('rotateView').addEventListener('click',async()=>{try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch(e){document.getElementById('note').textContent='For landscape view, turn on Auto-rotate in Android Quick Settings, then rotate your phone sideways.';}});
 function keyDown(k){keys[k]=true}function keyUp(k){keys[k]=false}
 addEventListener('keydown',e=>keyDown(e.key));addEventListener('keyup',e=>keyUp(e.key));
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keyDown(k);b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keyUp(k)))});
