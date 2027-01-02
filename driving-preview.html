@@ -38,7 +38,6 @@ for(const z of [-9.2,9.2]){const rail=new THREE.Mesh(new THREE.BoxGeometry(74,1.
 // Twin pylons and fan cables evoke the distinctive cable-stayed KR Puram bridge.
 for(const x of [58,96]){const tower=new THREE.Mesh(new THREE.BoxGeometry(2.2,24,2.4),concrete);tower.position.set(x,18.8,0);tower.castShadow=true;scene.add(tower);const cap=new THREE.Mesh(new THREE.BoxGeometry(4,1,3.5),mat(0x777f83));cap.position.set(x,31,0);scene.add(cap);
  for(const z of [-1,1])for(let j=0;j<6;j++){const endX=x+(j-2.5)*7,endZ=z*8;const a=new THREE.Vector3(x,29,z*.4),b=new THREE.Vector3(endX,8.1,endZ);const cable=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,a.distanceTo(b),6),mat(0x4b555b,.35,.65));cable.position.copy(a).add(b).multiplyScalar(.5);cable.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());scene.add(cable)}}
-}
 // Railway corridor beneath the bridge, with parallel tracks, ballast and overhead gantries.
 const ballast=new THREE.Mesh(new THREE.BoxGeometry(19,.35,115),mat(0x77766f));ballast.position.set(77,-.02,0);scene.add(ballast);
 for(let z=-7;z<=7;z+=2.5){const rail=new THREE.Mesh(new THREE.BoxGeometry(115,.16,.16),mat(0x555d62,.25,.8));rail.position.set(77,.28,z);scene.add(rail)}
